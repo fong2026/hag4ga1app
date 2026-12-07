@@ -16,7 +16,7 @@ async function main() {
     }
   }
   await prisma.quizQuestion.deleteMany();
-  const quizzes = [
+  const quizzes: [string, string[], string, string][] = [
     ['「當順利」最接近哪個意思？',['非常順利','有點困難','還沒開始'],'非常順利','「當」在這裡表示程度很高。'],
     ['「共下食」是什麼意思？',['一起吃','外帶回家','先吃一點'],'一起吃','「共下」就是一起。'],
     ['想說「週末放鬆」，可以用哪個詞？',['放尞','轉車','進度'],'放尞','「放尞」是休息放鬆的意思。'],
