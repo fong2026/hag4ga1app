@@ -55,11 +55,11 @@ export default function HomePage() {
 
   useEffect(() => { const saved = localStorage.getItem('hakka-dialect') as Dialect | null; if (saved && dialects.includes(saved)) setDialect(saved); }, []);
   useEffect(() => { return () => { streamRef.current?.getTracks().forEach(t => t.stop()); if (recordUrl) URL.revokeObjectURL(recordUrl); }; }, [recordUrl]);
-  const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2500); };
+  const notify = (message: string) => { setToast(message); globalThis.setTimeout(() => setToast(''), 2500); };
   function changeDialect(value: Dialect) { setDialect(value); localStorage.setItem('hakka-dialect', value); setDropdown(false); }
   function playPhrase() {
     if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(hakka); utterance.lang = 'zh-TW'; utterance.rate = slow ? 0.8 : 0.95; utterance.onend = () => setPlaying(false); setPlaying(true); window.speechSynthesis.speak(utterance); }
-    else { setPlaying(true); window.setTimeout(() => setPlaying(false), 1800); }
+    else { setPlaying(true); globalThis.setTimeout(() => setPlaying(false), 1800); }
   }
   async function toggleRecording() {
     if (recording && mediaRef.current) { mediaRef.current.stop(); streamRef.current?.getTracks().forEach(t => t.stop()); setRecording(false); return; }
