@@ -1,0 +1,94 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AudioLines, BookOpen, Check, ChevronDown, CircleHelp, Coins, Compass, Headphones, Home, MapPin, Mic, Pause, Play, Plus, Radio, Search, Sparkles, Star, Ticket, Volume2, X } from 'lucide-react';
+
+type Dialect = '四縣腔' | '海陸腔' | '大埔腔' | '饒平腔' | '詔安腔';
+type Phrase = { category: string; mandarin: string; hakka: string; phonetic: string; sceneTitle: string; sceneNote: string };
+const dialects: Dialect[] = ['四縣腔', '海陸腔', '大埔腔', '饒平腔', '詔安腔'];
+const phrases: Phrase[] = [
+  { category: '通勤移動', mandarin: '我們在捷運站轉乘吧。', hakka: '𠊎兜在捷運站轉車啦。', phonetic: 'ngaiˇ deuˊ caiˊ ciedˋ yunˇ zamˊ zonˊ caˊ la.', sceneTitle: '從板南線換乘文湖線', sceneNote: '「轉車」是轉乘的生活說法，句尾加「啦」讓語氣更自然。' },
+  { category: '日常生活', mandarin: '我叫外送，晚點一起吃。', hakka: '𠊎點外賣，暗晡正共下食。', phonetic: 'ngaiˇ diamˊ ngoiˊ moi，amˋ buˊ zangˋ kiung haˊ siid.', sceneTitle: '下班前先點好晚餐', sceneNote: '「共下」意思是一起；海陸腔常聽到「喊外賣」。' },
+  { category: '職場溝通', mandarin: '這個專案進度很順利。', hakka: '這隻專案進度當順利。', phonetic: 'iaˋ giaˋ zhonˊ anˋ cinˋ duˊ dongˊ shun li.', sceneTitle: '週會上更新專案進度', sceneNote: '「當」在客語裡常用來表達「很、非常」。' },
+  { category: '週末提案', mandarin: '週末在家好好放鬆。', hakka: '禮拜暗在屋下好好放尞。', phonetic: 'liˊ bai ngiˊ coiˊ vugˋ haˊ hoˋ hoˋ biongˋ liau.', sceneTitle: '留一個下午給自己', sceneNote: '「放尞」有休息、放鬆的意思，尞讀作 liau。' },
+];
+const variants: Record<Dialect, [string, string][]> = {
+  '四縣腔': phrases.map(p => [p.hakka, p.phonetic] as [string, string]),
+  '海陸腔': [['𠊎等在捷運站轉車啊。','ngaiˇ denˋ caiˊ ciedˋ rhunˇ zhamˊ zhonˋ chaˋ a.'],['𠊎喊外賣，暗晡正共下食。','ngaiˇ hemˊ ngoiˊ moi，amˋ buˋ zhangˋ kiung haˋ shid.'],['這隻專案進度當順利。','liaˋ zhiaˋ zhonˋ nganˋ cinˋ tuˋ dongˋ shun li.'],['禮拜暗在屋下好好放尞。','liˊ bai ngiˊ coiˊ vugˋ haˊ hoˋ hoˋ biongˇ liauˋ.']],
+  '大埔腔': [['𠊎兜在捷運站轉車哦。','ngaiˇ deu+ cai+ cied+ rhun+ zam+ zhon+ cha+ o.'],['𠊎喊外賣，暗晡正共下食。','ngaiˇ hem+ ngoi+ moi+ am+ bu+ zhang+ kiung+ ha+ shid+.'],['這隻專案進度當順利。','lia+ zhia+ zhon+ ngan+ cin+ tu+ dong+ shun+ li+.'],['禮拜暗在屋下好好放尞。','li+ bai+ am+ coi+ vug+ ha+ ho+ ho+ biong+ liau+.']],
+  '饒平腔': [['𠊎兜在捷運站轉車啊。','ngaiˇ deuˇ caiˇ ciedˋ rhunˇ zamˇ zhonˇ chaˇ a.'],['𠊎喊外賣，暗晡正共下食。','ngaiˇ hemˇ ngoiˇ moiˇ amˋ buˇ zhangˇ kiungˇ haˇ shid.'],['這隻專案進度當順利。','liaˇ zhiaˇ zhonˇ nganˇ cinˇ tuˇ dongˇ shun li.'],['禮拜暗在屋下好好放尞。','liˇ baiˇ amˋ coiˇ vugˋ haˇ hoˇ hoˇ biongˇ liauˇ.']],
+  '詔安腔': [['𠊎兜在捷運站轉車啦。','ngaiˇ deuˇ zaiˇ ciedˋ yunˇ zamˇ zhonˇ caˇ la.'],['𠊎喊外賣，暗晡正共下食。','ngaiˇ hemˇ ngoiˇ moiˇ amˋ buˇ zhangˇ kiungˇ haˇ shid.'],['這隻專案進度當順利。','liaˇ zhiaˇ zhonˇ nganˇ cinˇ tuˇ dongˇ shunˇ li.'],['禮拜暗在屋下好好放尞。','liˇ baiˇ amˋ coiˇ vugˋ haˇ hoˇ hoˇ biongˇ liauˇ.']],
+};
+const events = [
+  { tag: '同好揪團', title: '台北下班客語角', place: '台北・大稻埕', time: '本週四 19:30', icon: '✳' },
+  { tag: '市集活動', title: '客家生活節・春日小市', place: '新北・新莊廟街', time: '本週六 14:00', icon: '✿' },
+  { tag: '音樂演出', title: '城市山歌小夜曲', place: '台北・華山文創園區', time: '週日 18:30', icon: '♫' },
+];
+const questions = [
+  { q: '「當順利」最接近哪個意思？', choices: ['非常順利', '有點困難', '還沒開始'], answer: '非常順利', note: '「當」在這裡表示程度很高。' },
+  { q: '「共下食」是什麼意思？', choices: ['一起吃', '外帶回家', '先吃一點'], answer: '一起吃', note: '「共下」就是一起。' },
+  { q: '想說「週末放鬆」，可以用哪個詞？', choices: ['放尞', '轉車', '進度'], answer: '放尞', note: '「放尞」是休息放鬆的意思。' },
+];
+const rewards = [{ icon: '☕', title: '通勤咖啡折價券', detail: '指定門市中杯咖啡折抵 $30', cost: 80 }, { icon: '🧵', title: '客家花布小物折扣碼', detail: '精選文創商品 9 折', cost: 150 }, { icon: '🥮', title: '市集好食兌換券', detail: '雙北客家市集限定小點心', cost: 220 }];
+
+export default function HomePage() {
+  const [dialect, setDialect] = useState<Dialect>('四縣腔');
+  const [activeTab, setActiveTab] = useState('home');
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [query, setQuery] = useState('');
+  const [recording, setRecording] = useState(false);
+  const [recordUrl, setRecordUrl] = useState('');
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [selected, setSelected] = useState('');
+  const [coins, setCoins] = useState(320);
+  const [joined, setJoined] = useState<number[]>([]);
+  const [toast, setToast] = useState('');
+  const [dropdown, setDropdown] = useState(false);
+  const mediaRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<BlobPart[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
+  const current = phrases[phraseIndex];
+  const hakka = variants[dialect][phraseIndex][0];
+  const phonetic = variants[dialect][phraseIndex][1];
+
+  useEffect(() => { const saved = localStorage.getItem('hakka-dialect') as Dialect | null; if (saved && dialects.includes(saved)) setDialect(saved); }, []);
+  useEffect(() => { return () => { streamRef.current?.getTracks().forEach(t => t.stop()); if (recordUrl) URL.revokeObjectURL(recordUrl); }; }, [recordUrl]);
+  const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2500); };
+  function changeDialect(value: Dialect) { setDialect(value); localStorage.setItem('hakka-dialect', value); setDropdown(false); }
+  function playPhrase() {
+    if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(hakka); utterance.lang = 'zh-TW'; utterance.rate = slow ? 0.8 : 0.95; utterance.onend = () => setPlaying(false); setPlaying(true); window.speechSynthesis.speak(utterance); }
+    else { setPlaying(true); window.setTimeout(() => setPlaying(false), 1800); }
+  }
+  async function toggleRecording() {
+    if (recording && mediaRef.current) { mediaRef.current.stop(); streamRef.current?.getTracks().forEach(t => t.stop()); setRecording(false); return; }
+    try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); streamRef.current = stream; const recorder = new MediaRecorder(stream); mediaRef.current = recorder; chunksRef.current = []; recorder.ondataavailable = e => chunksRef.current.push(e.data); recorder.onstop = () => { const blob = new Blob(chunksRef.current, { type: 'audio/webm' }); setRecordUrl(URL.createObjectURL(blob)); }; recorder.start(); setRecording(true); }
+    catch { notify('無法使用麥克風，請檢查瀏覽器權限。'); }
+  }
+  const searchResult = useMemo(() => { const term = query.trim(); if (!term) return null; const i = phrases.findIndex(p => p.mandarin.includes(term) || p.hakka.includes(term)); return i >= 0 ? { ...phrases[i], pair: variants[dialect][i] } : null; }, [query, dialect]);
+  function chooseAnswer(choice: string) { if (selected) return; setSelected(choice); if (choice === questions[quizIndex].answer) setCoins(c => c + 10); }
+  function nextQuestion() { setQuizIndex((quizIndex + 1) % questions.length); setSelected(''); }
+  function joinEvent(index: number) { if (joined.includes(index)) return; setJoined([...joined, index]); notify('已為你保留活動名額！'); }
+
+  return <main className="app-shell">
+    <header className="topbar"><a className="brand" href="#home" onClick={() => setActiveTab('home')}><span className="brand-mark">客</span><span>Hakka<span className="brand-light">Commute</span></span></a><div className="top-actions"><span className="streak"><span className="flame">✳</span> 7 <span className="streak-label">天</span></span><span className="coin-pill"><Coins size={15} fill="currentColor" /> {coins}</span><div className="dialect-wrap"><button className="dialect-pill" onClick={() => setDropdown(!dropdown)}><span className="dialect-dot" />{dialect}<ChevronDown size={14} /></button>{dropdown && <div className="dialect-menu">{dialects.map(d => <button key={d} onClick={() => changeDialect(d)}>{d}{d === dialect && <Check size={14} />}</button>)}</div>}</div><button className="avatar" aria-label="個人檔案">小</button></div></header>
+    <div className="page-grid"><aside className="sidebar"><p className="side-label">學習空間</p><button className={activeTab === 'home' ? 'side-item active' : 'side-item'} onClick={() => { setActiveTab('home'); document.getElementById('home')?.scrollIntoView({ behavior: 'smooth' }); }}><Home size={18} />今日首頁</button><button className="side-item" onClick={() => document.getElementById('daily')?.scrollIntoView({ behavior: 'smooth' })}><BookOpen size={18} />每日一句<span className="new-dot" /></button><button className="side-item" onClick={() => document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth' })}><AudioLines size={18} />安心練習</button><button className="side-item" onClick={() => document.getElementById('game')?.scrollIntoView({ behavior: 'smooth' })}><Sparkles size={18} />闖關集客幣</button><p className="side-label side-label-lower">探索城市</p><button className="side-item" onClick={() => document.getElementById('community')?.scrollIntoView({ behavior: 'smooth' })}><Compass size={18} />雙北客家圈</button><div className="side-card"><div className="side-card-icon">✿</div><div><b>每天一點點</b><p>讓客語成為生活的一部分。</p></div><div className="weekly-dots"><i /><i /><i /><i /><i /><i /><i /></div><small>本週學習 4 / 7 天</small></div><div className="side-user"><span className="avatar">小</span><span><b>小安</b><small>通勤學習者</small></span><ChevronDown size={15} /></div></aside>
+    <div className="content-column"><section className="hero" id="home"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-line" /> MONDAY, MAY 20, 2024 <span className="weather">☀︎ 24°</span></div><h1>早安，小安<span className="wave">✳</span></h1><p className="hero-sub">今天通勤的 5 分鐘，也留給自己一點新收穫。</p><button className="hero-cta" onClick={() => document.getElementById('daily')?.scrollIntoView({ behavior: 'smooth' })}>開始今日學習 <span>→</span></button><span className="hero-foot">每天 5 分鐘・自在學客語</span></div><div className="hero-art"><div className="sun-disc" /><div className="art-window"><div className="window-sky"><span className="cloud c1"/><span className="cloud c2"/><span className="art-sun"/></div><div className="hill hill-back"/><div className="hill hill-front"/><div className="window-bar"/><div className="window-vbar"/><div className="tiny-house"><i/><b/><span/></div></div><div className="art-note note-one">𠊎兜共下學客語 ♫</div><div className="art-note note-two"><span>✿</span> 慢慢來，𠊎陪你</div><div className="art-flower">✿</div><div className="art-leaf">〰</div></div><div className="hero-bottom"><span>用熟悉的日常，學會開口說客家話。</span><span className="hero-bottom-right"><span className="tiny-avatars"><i>J</i><i>Y</i><i>+</i></span> 已有 2,480 位通勤夥伴加入</span></div></section>
+
+    <div className="section-heading" id="daily"><div><div className="section-kicker">YOUR DAILY 5 MINUTES <span>✳</span></div><h2>通勤五分鐘 <span className="heading-soft">學一句，剛剛好。</span></h2><p>把今天會用到的話，變成自己的話。</p></div><button className="text-link" onClick={() => setPhraseIndex((phraseIndex + 1) % phrases.length)}>瀏覽全部句子 <span>→</span></button></div>
+    <section className="learning-grid"><article className="phrase-card"><div className="phrase-top"><span className="category-tag"><span className="tag-star">✳</span> 今日情境・{current.category}</span><span className="phrase-count">0{phraseIndex + 1} <span>/ 04</span></span></div><div className="phrase-content"><div className="mandarin">{current.mandarin}</div><div className="hakka-line"><span>{hakka}</span><button className="round-sound" title="播放客語" onClick={playPhrase}>{playing ? <Pause size={18} /> : <Volume2 size={19} />}</button></div><div className="phonetic">{phonetic}</div></div><div className="phrase-footer"><button className={slow ? 'slow-toggle selected' : 'slow-toggle'} onClick={() => setSlow(!slow)}><span className="slow-icon">◖</span> {slow ? '慢速 0.8× 開啟' : '慢速播放 0.8×'}</button><div className="phrase-arrows"><button onClick={() => setPhraseIndex((phraseIndex + phrases.length - 1) % phrases.length)}>←</button><button onClick={() => setPhraseIndex((phraseIndex + 1) % phrases.length)}>→</button></div></div></article><article className="scene-card"><div className="scene-cover"><div className="scene-bg-circle"/><span className="scene-overline">60 SEC. LIFE STORY</span><div className="scene-art"><div className="scene-sun">☀</div><div className="scene-cloud">〰</div><div className="scene-person"><div className="person-head"/><div className="person-body"/><div className="person-bag"/></div><div className="scene-train"><div/><div/><div/></div><span className="scene-caption">慢一點，聽見生活的聲音。</span></div><button className="scene-play" onClick={() => notify('情境短片即將推出，先聽一句客語吧！')}><Play size={18} fill="currentColor" /></button><div className="scene-duration">01:00 <span>•</span> 情境短片</div></div><div className="scene-info"><span className="scene-label">今日生活小劇場</span><h3>{current.sceneTitle}</h3><p>{current.sceneNote}</p><button className="lyrics-link" onClick={() => notify('已展開逐句解析')}>看逐句解析 <span>↗</span></button></div></article></section>
+
+    <div className="section-heading lower-heading" id="practice"><div><div className="section-kicker">SAY IT YOUR WAY <span>✳</span></div><h2>安心開口 <span className="heading-soft">練習是自己的事。</span></h2></div></div>
+    <section className="practice-grid"><article className="practice-card"><div className="practice-card-title"><div className="practice-icon"><Mic size={17}/></div><div><h3>無壓力跟讀練習</h3><p>錄下自己的聲音，聽聽看今天的進步。</p></div><span className="private-badge">🔒 只有你聽見</span></div><div className="record-row"><button className={recording ? 'record-button is-recording' : 'record-button'} onClick={toggleRecording}>{recording ? <span className="record-square"/> : <Mic size={17}/>}</button><div className="record-instructions"><b>{recording ? '正在錄音…再按一下結束' : '按下麥克風，跟著念一句'}</b><div className="sound-wave">{Array.from({length: 35}, (_, i) => <i key={i} style={{height: `${5 + ((i * 13) % 17)}px`}} />)}</div></div><span className="record-time">00:{recording ? '08' : '00'}</span></div>{recordUrl && <audio className="audio-player" controls src={recordUrl}>錄音回放</audio>}<div className="pronounce-tip"><span>✦</span><b>發音小提醒</b><p>試著把「轉車」的「轉」念得輕一些，像在跟朋友分享路線。</p></div></article><article className="dictionary-card"><div className="dictionary-head"><div><span className="section-kicker">QUICK LOOKUP</span><h3>現代漢客小辭典</h3></div><span className="dictionary-mark">文</span></div><label className="searchbox"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="試試看：捷運、外送、放鬆…"/><kbd>⌘ K</kbd></label>{searchResult ? <div className="search-result"><span>查詢結果・{searchResult.category}</span><b>{searchResult.pair[0]}</b><small>{searchResult.pair[1]}</small></div> : <div className="trending"><span>大家最近在查</span>{['捷運轉乘','叫外送','專案進度'].map((item, i) => <button key={item} onClick={() => setQuery(['捷運','外送','專案'][i])}>{item} <span>↗</span></button>)}</div>}<div className="dictionary-foot"><span><Sparkles size={14}/> 每週新增生活詞彙</span><button onClick={() => notify('完整詞庫即將開放！')}>探索完整詞庫 →</button></div></article></section>
+
+    <div className="section-heading lower-heading game-heading" id="game"><div><div className="section-kicker">PLAY & GROW <span>✳</span></div><h2>玩一題，賺客幣 <span className="heading-soft">今天也有小進步。</span></h2></div><span className="quiz-daily"><CircleHelp size={15}/> 每日 3 題</span></div>
+    <section className="game-grid"><article className="quiz-card"><div className="quiz-top"><span className="quiz-icon"><Sparkles size={16}/></span><span>生活情境小挑戰</span><span className="quiz-step">0{quizIndex + 1}<i> / 03</i></span></div><h3>{questions[quizIndex].q}</h3><div className="quiz-options">{questions[quizIndex].choices.map(choice => <button key={choice} className={selected === choice ? (choice === questions[quizIndex].answer ? 'correct' : 'incorrect') : selected && choice === questions[quizIndex].answer ? 'correct' : ''} onClick={() => chooseAnswer(choice)}>{choice}{selected && choice === questions[quizIndex].answer && <Check size={17}/>}</button>)}</div><div className="quiz-bottom">{selected ? <span className={selected === questions[quizIndex].answer ? 'answer-note good' : 'answer-note'}>{selected === questions[quizIndex].answer ? '答對了！+10 客幣' : questions[quizIndex].note}</span> : <span>答對就能獲得 <b>+10 客幣</b></span>}{selected && <button onClick={nextQuestion}>下一題 →</button>}</div></article><article className="reward-card"><div className="reward-header"><div><span className="section-kicker">A LITTLE TREAT</span><h3>客幣兌換所</h3></div><span className="reward-balance"><Coins size={15}/> {coins}</span></div><div className="reward-list">{rewards.map(r => <div className="reward-item" key={r.title}><div className="reward-emoji">{r.icon}</div><div className="reward-copy"><b>{r.title}</b><span>{r.detail}</span></div><button disabled={coins < r.cost} onClick={() => { setCoins(c => c - r.cost); notify(`已兌換：${r.title}`); }}><span><Coins size={12}/>{r.cost}</span><Plus size={15}/></button></div>)}</div><button className="all-rewards" onClick={() => notify('更多日常好禮即將上架')}>看看更多日常好禮 <span>→</span></button></article></section>
+
+    <div className="section-heading lower-heading community-heading" id="community"><div><div className="section-kicker">MEET YOUR HAKKA NEIGHBORS <span>✳</span></div><h2>下班後，一起說客語 <span className="heading-soft">就在雙北的日常裡。</span></h2></div><button className="text-link" onClick={() => notify('活動地圖即將推出')}>探索活動地圖 <span>→</span></button></div>
+    <section className="community-grid">{events.map((event, i) => <article className="event-card" key={event.title}><div className={`event-visual event-v${i+1}`}><span className="event-category">{event.tag}</span><span className="event-symbol">{event.icon}</span><span className="event-index">0{i+1}</span></div><div className="event-content"><h3>{event.title}</h3><div className="event-meta"><span><MapPin size={14}/>{event.place}</span><span><Radio size={13}/>{event.time}</span></div><button className={joined.includes(i) ? 'join-button joined' : 'join-button'} onClick={() => joinEvent(i)}>{joined.includes(i) ? <><Check size={14}/> 已報名，期待見面</> : <>一鍵報名 <span>→</span></>}</button></div></article>)}</section>
+    <footer className="footer"><span><span className="brand-mark footer-mark">客</span> HakkaCommute</span><span>把客語，說進每一個日常。</span><span>用一點時間，跟自己的根靠近一點。 <span className="footer-flower">✿</span></span></footer></div></div>
+
+    <nav className="mobile-nav"><button className="selected" onClick={() => document.getElementById('home')?.scrollIntoView({behavior:'smooth'})}><Home size={19}/><span>首頁</span></button><button onClick={() => document.getElementById('daily')?.scrollIntoView({behavior:'smooth'})}><BookOpen size={19}/><span>每日一句</span></button><button onClick={() => document.getElementById('practice')?.scrollIntoView({behavior:'smooth'})}><Mic size={19}/><span>安心練習</span></button><button onClick={() => document.getElementById('game')?.scrollIntoView({behavior:'smooth'})}><Sparkles size={19}/><span>闖關</span></button><button onClick={() => document.getElementById('community')?.scrollIntoView({behavior:'smooth'})}><Compass size={19}/><span>探索</span></button></nav>{toast && <div className="toast"><Check size={16}/>{toast}<button onClick={() => setToast('')}><X size={14}/></button></div>}
+  </main>;
+}

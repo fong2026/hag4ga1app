@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Dialect {
+  SIXIAN
+  HAILU
+  DABU
+  RAOPING
+  ZHAOAN
+}
+
+model Phrase {
+  id             String   @id @default(cuid())
+  category       String
+  mandarin       String
+  hakka          String
+  phonetic       String
+  dialect        Dialect
+  audioPath      String?
+  sceneTitle     String
+  sceneNote      String
+  createdAt      DateTime @default(now())
+  @@unique([mandarin, dialect])
+  @@index([category, dialect])
+}
+
+model QuizQuestion {
+  id        String   @id @default(cuid())
+  prompt    String
+  options   String[]
+  answer    String
+  note      String
+  dialect   Dialect
+  createdAt DateTime @default(now())
+}
+
+model Reward {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  cost        Int
+  icon        String
+  active      Boolean  @default(true)
+}
+
+model CommunityEvent {
+  id          String   @id @default(cuid())
+  title       String
+  location    String
+  dateLabel   String
+  category    String
+  description String
+  createdAt   DateTime @default(now())
+}

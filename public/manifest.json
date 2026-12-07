@@ -1,0 +1,11 @@
+{
+  "name": "HakkaCommute 客語通勤學習",
+  "short_name": "客語通勤",
+  "description": "每天通勤五分鐘，輕鬆學客語。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f7f2",
+  "theme_color": "#f8f7f2",
+  "lang": "zh-TW",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
